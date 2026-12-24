@@ -123,8 +123,9 @@ void compute_magnitude_l1_rvv(const int16_t* gx, const int16_t* gy, int width, i
         vint16m4_t abs_gy = __riscv_vmax_vv_i16m4(v_gy, __riscv_vrsub_vx_i16m4(v_gy, 0, vl), vl);
         vint16m4_t v_sum = __riscv_vadd_vv_i16m4(abs_gx, abs_gy, vl);
         
-        // Widens the math to 32-bit (vint32m8_t) so the large multiplication won't overflow
-        vint32m8_t v_mul = __riscv_vwmul_vx_i32m8(v_sum, multiplier, vl); 
+        // Widen v_sum to 32-bit before multiplying by the 32-bit multiplier
+        // (vwmul.vx truncates its scalar operand to int16_t when global_max <= 510)
+        vint32m8_t v_mul = __riscv_vmul_vx_i32m8(__riscv_vwcvt_x_x_v_i32m8(v_sum, vl), multiplier, vl);
         
         // UPGRADE: Shift right by 16 instead of 8 to extract the final scaled pixel value
         vint32m8_t v_shifted = __riscv_vsra_vx_i32m8(v_mul, 16, vl);
